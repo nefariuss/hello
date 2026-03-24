@@ -339,12 +339,14 @@ func (m *Menu) catch(item MenuItem, vars map[string]string) {
 }
 
 func main() {
-	// Инициализация главного меню
-	menu := NewMenu("menu.yml") // Файл главного меню (menu/menu.yml)
-
-	// Создаем флаг -e/--exec с необязательным аргументом
+	// Инициализация флагов
+	configFile := flag.String("c", "menu.yml", "Путь к файлу конфигурации меню")
 	execFlag := flag.String("exec", "", "Execution parameter")
 	flag.Parse() // Парсим аргументы
+
+	// Инициализация главного меню с использованием флага -c
+	// По умолчанию "menu.yml", что с учетом resolvePath превратится в "menu/menu.yml"
+	menu := NewMenu(*configFile)
 
 	if *execFlag != "" { // Проверяем, задан ли флаг --exec
 		items := strings.Split(*execFlag, "-") // Разделяем строку по "-"
