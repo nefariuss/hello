@@ -1,123 +1,127 @@
 # Hello
 
-Утилита командной строки для работы через интерактивное меню.
+A command-line utility for working through an interactive menu.
 
-## Установка
+## Installation
 
-### Вариант 1: Сборка из исходников
+### Option 1: Building from source
 
 ```bash
-# Клонируем или копируем исходники
-cd /путь/к/проекту
+# Clone or copy the source code
+cd /path/to/project
 
-# Собираем бинарник
+# Build the binary
 go build -o hello main.go
 
-# Проверяем
+# Verify
 ./hello --help
 ```
 
-### Вариант 2: Ручное копирование
+### Option 2: Manual copying
 
-1. **Скомпилируйте или возьмите готовый бинарник** `hello`
+1. **Compile or obtain the ready-made binary** `hello`
 
-2. **Скопируйте его в один из путей:**
+2. **Copy it to one of the following locations:**
 
 ```bash
-# Вариант A: В домашнюю папку (рекомендуется)
+# Option A: To your home folder (recommended)
 cp hello ~/hello
 
-# Вариант B: В текущую рабочую папку
-cp hello /ваша/рабочая/папка/
+# Option B: To your current working directory
+cp hello /your/working/directory/
 
-# Вариант C: В системный PATH (если нужно глобально)
+# Option C: To system PATH (if you need global access)
 sudo cp hello /usr/local/bin/
 ```
 
-3. **Создайте структуру конфигов** (если нужно):
+3. **Create the config structure** (if needed):
 
 ```bash
 mkdir -p menu
-# положите туда ваши menu.yml и env.ini
+# Place your menu.yml and env.ini files here
 ```
 
-## Использование
+## Usage
 
-### Интерактивный режим
+### Interactive mode
 
 ```bash
-# Запуск с конфигом по умолчанию (ищет menu/menu.yml)
+# Run with default config (looks for menu/menu.yml)
 ./hello
 
-# Запуск с указанием пути к конфигу через флаг -c
-./hello -c /путь/к/моему_меню.yml
+# Run with custom config path using the -c flag
+./hello -c /path/to/my_menu.yml
 ./hello -c ./another_menu.yml
 ```
 
-### Прямой запуск команд
+### Direct command execution
 
 ```bash
-# Выполнить пункт 1 (используя конфиг по умолчанию)
+# Execute item 1 (using default config)
 ./hello --exec "1"
 
-# Выполнить цепочку 1 → 2 → 3 с указанием конкретного конфига
+# Execute chain 1 → 2 → 3 with a specific config
 ./hello -c ./deploy_menu.yml --exec "1-2-3"
 ```
 
-## Флаги командной строки
+## Command-line flags
 
-| Флаг | По умолчанию | Описание |
+| Flag | Default | Description |
 | :--- | :--- | :--- |
-| `-c` | `menu/menu.yml` | **Путь к файлу конфигурации меню.** Позволяет указать произвольный путь к `.yml` файлу. Если не указан, ищет файл в папке `menu`. |
-| `--exec` | `""` | **Режим прямого выполнения.** Позволяет выполнить пункты меню без входа в интерактивный режим. Аргумент — строка с номерами пунктов, разделенными дефисом (например, `"1-2-3"`). |
+| `-c` | `menu/menu.yml` | **Path to the menu configuration file.** Allows you to specify a custom path to the `.yml` file. If not specified, looks for the file in the `menu` folder. |
+| `--exec` | `""` | **Direct execution mode.** Allows you to execute menu items without entering interactive mode. The argument is a string with item numbers separated by hyphens (e.g., `"1-2-3"`). |
 
-## Структура проекта
+## Project structure
 
 ```
 .
-├── hello                 # бинарник (после сборки)
-├── main.go              # исходный код
-├── menu/                # папка с меню (стандартный путь)
-│   └── menu.yml         # главное меню
-├── env.ini              # переменные (опционально)
+├── hello                 # binary (after building)
+├── main.go              # source code
+├── menu/                # menu folder (default path)
+│   └── menu.yml         # main menu
+├── env.ini              # variables (optional)
 └── README.md
 ```
 
-## Быстрый старт
+## Quick start
 
-1. **Соберите бинарник**
-2. **Создайте базовый `menu/menu.yml`**:
+1. **Build the binary**
+2. **Create a basic `menu/menu.yml`**:
 
 ```yaml
 items:
   1:
-    title: "1. Список файлов"
+    title: "1. List files"
     commands:
       - "ls -la"
   2:
-    title: "2. Проверка диска"
+    title: "2. Check disk space"
     commands:
       - "df -h"
 ```
 
-3. **Запустите**:
+3. **Run it**:
 ```bash
 ./hello
 ```
 
-## Отладка
+## Debugging
 
 ```bash
-# Запуск с Delve
+# Run with Delve
 dlv debug --headless --listen=:40000 --api-version=2
 
-# Компиляция с отладочной информацией
+# Compile with debug information
 go build -gcflags="all=-N -l" -o hello main.go
 ```
 
-## Примечания
+## Notes
 
-- Программа ищет `menu.yml` в папке `menu/` относительно места запуска
-- Если `menu.yml` не найден, нужно создать его вручную
-- Файл `env.ini` нужен только если в меню используются переменные `%(имя_переменной)s`
-- Для работы в любой папке копируйте бинарник в место, указанное в PATH, или используйте абсолютный путь
+- The program looks for `menu.yml` in the `menu/` folder relative to the execution location
+- If `menu.yml` is not found, you need to create it manually
+- The `env.ini` file is only needed if the menu uses variables like `%(variable_name)s`
+- To run the utility from any folder, copy the binary to a location in your PATH, or use an absolute path
+
+---
+
+**For suggestions, feedback, or contributions, please visit:** [https://dev.to/hrustbb](https://dev.to/hrustbb)
