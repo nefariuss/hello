@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hello — Конструктор меню</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #0f1117; color: #e1e4e8; min-height: 100vh; }
+        
+        .header { background: #161b22; border-bottom: 1px solid #30363d; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; }
+        .header h1 { font-size: 20px; font-weight: 600; }
+        .header h1 span { color: #58a6ff; }
+        .header-actions { display: flex; gap: 8px; }
+        
+        .layout { display: grid; grid-template-columns: 1fr 1fr; height: calc(100vh - 57px); }
+        
+        .panel { display: flex; flex-direction: column; overflow: hidden; }
+        .panel-header { padding: 12px 16px; background: #161b22; border-bottom: 1px solid #30363d; font-weight: 600; font-size: 14px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+        .panel-body { flex: 1; overflow-y: auto; padding: 16px; }
+        
+        .left-panel { border-right: 1px solid #30363d; }
+        
+        /* Buttons */
+        .btn { padding: 6px 14px; border-radius: 6px; border: 1px solid #30363d; background: #21262d; color: #c9d1d9; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s; }
+        .btn:hover { background: #30363d; border-color: #8b949e; }
+        .btn-primary { background: #238636; border-color: #2ea043; color: #fff; }
+        .btn-primary:hover { background: #2ea043; }
+        .btn-danger { color: #f85149; }
+        .btn-danger:hover { background: #f8514922; border-color: #f85149; }
+        .btn-sm { padding: 4px 10px; font-size: 12px; }
+        .btn-icon { padding: 4px 8px; min-width: 28px; justify-content: center; }
+        
+        /* Menu Tree */
+        .menu-tree { }
+        .menu-item { margin-bottom: 8px; }
+        .menu-item-card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; overflow: hidden; }
+        .menu-item-header { padding: 10px 12px; display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+        .menu-item-header:hover { background: #1c2128; }
+        .menu-item-number { background: #30363d; color: #8b949e; width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; flex-shrink: 0; }
+        .menu-item-title { flex: 1; font-size: 14px; color: #c9d1d9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .menu-item-badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #30363d; color: #8b949e; flex-shrink: 0; }
+        .menu-item-badge.commands { background: #1f6feb22; color: #58a6ff; }
+        .menu-item-badge.file { background: #23863622; color: #3fb950; }
+        .menu-item-badge.submenu { background: #d2992222; color: #d29922; }
+        .menu-item-actions { display: flex; gap: 4px; flex-shrink: 0; }
+        
+        .menu-item-body { border-top: 1px solid #30363d; padding: 12px; display: none; }
+        .menu-item.expanded .menu-item-body { display: block; }
+        .menu-item.expanded .menu-item-header { background: #1c2128; }
+        
+        /* Form fields */
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 12px; font-weight: 600; color: #8b949e; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 8px 10px; background: #0d1117; border: 1px solid #30363d; border-radius: 6px; color: #c9d1d9; font-size: 13px; font-family: inherit; }
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus { outline: none; border-color: #58a6ff; box-shadow: 0 0 0 2px #58a6ff33; }
+        .form-group textarea { min-height: 60px; resize: vertical; font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 12px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        
+        /* Commands list */
+        .commands-list { display: flex; flex-direction: column; gap: 6px; }
+        .command-row { display: flex; gap: 6px; }
+        .command-row input { flex: 1; }
+        
+        /* Children */
+        .children-container { margin-top: 8px; padding: 8px; background: #0d111744; border: 1px dashed #30363d; border-radius: 6px; }
+        .children-container .menu-item:last-child { margin-bottom: 0; }
+        
+        /* Hint block */
+        .hint-preview { background: #0d1117; border: 1px solid #30363d; border-radius: 6px; padding: 12px; margin-bottom: 16px; font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 12px; white-space: pre-wrap; color: #8b949e; min-height: 40px; }
+        
+        /* YAML preview */
+        .yaml-preview { background: #0d1117; border-radius: 8px; padding: 16px; font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 13px; line-height: 1.6; white-space: pre-wrap; color: #c9d1d9; overflow-x: auto; height: 100%; }
+        .yaml-key { color: #79c0ff; }
+        .yaml-str { color: #a5d6ff; }
+        .yaml-num { color: #f2cc60; }
+        
+        /* Root hint */
+        .root-hint-section { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px; margin-bottom: 16px; }
+        .root-hint-section summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #8b949e; }
+        .root-hint-section summary:hover { color: #c9d1d9; }
+        
+        /* Add button area */
+        .add-item-area { margin-top: 12px; display: flex; gap: 8px; }
+        
+        /* Import modal */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: #00000088; z-index: 100; align-items: center; justify-content: center; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 24px; width: 600px; max-width: 90vw; max-height: 80vh; display: flex; flex-direction: column; }
+        .modal h3 { margin-bottom: 12px; }
+        .modal textarea { flex: 1; min-height: 300px; background: #0d1117; border: 1px solid #30363d; border-radius: 6px; color: #c9d1d9; padding: 12px; font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 13px; resize: none; }
+        .modal-actions { margin-top: 12px; display: flex; justify-content: flex-end; gap: 8px; }
+        
+        /* Toast */
+        .toast { position: fixed; bottom: 20px; right: 20px; background: #238636; color: #fff; padding: 10px 20px; border-radius: 8px; font-size: 14px; z-index: 200; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+        .toast.show { opacity: 1; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #484f58; }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .layout { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+            .left-panel { border-right: none; border-bottom: 1px solid #30363d; }
+        }
+
+        .type-selector { display: flex; gap: 4px; margin-bottom: 12px; }
+        .type-btn { flex: 1; padding: 6px; text-align: center; border-radius: 6px; border: 1px solid #30363d; background: #0d1117; color: #8b949e; font-size: 12px; cursor: pointer; transition: all 0.15s; }
+        .type-btn:hover { border-color: #8b949e; }
+        .type-btn.active { border-color: #58a6ff; background: #58a6ff11; color: #58a6ff; }
+
+        .collapse-icon { transition: transform 0.15s; color: #484f58; font-size: 12px; flex-shrink: 0; }
+        .menu-item.expanded .collapse-icon { transform: rotate(90deg); }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1><span>Hello</span> — Конструктор меню</h1>
+    <div class="header-actions">
+        <button class="btn" onclick="importYaml()">📂 Импорт YAML</button>
+        <button class="btn" onclick="copyYaml()">📋 Копировать</button>
+        <button class="btn btn-primary" onclick="downloadYaml()">⬇ Скачать .yml</button>
+    </div>
+</div>
+
+<div class="layout">
+    <div class="panel left-panel">
+        <div class="panel-header">
+            Конфигурация
+            <button class="btn btn-sm" onclick="addRootItem()">+ Добавить пункт</button>
+        </div>
+        <div class="panel-body" id="editor">
+            <details class="root-hint-section" id="hintSection">
+                <summary>Hint (подсказка в шапке меню)</summary>
+                <div class="form-group" style="margin-top:8px">
+                    <textarea id="rootHint" rows="4" placeholder="Текст подсказки, например:&#10;/======================================\&#10;|     МЕНЮ УПРАВЛЕНИЯ СИСТЕМОЙ     |&#10;\======================================" oninput="renderYaml()"></textarea>
+                </div>
+            </details>
+            <div id="menuTree" class="menu-tree"></div>
+            <div class="add-item-area">
+                <button class="btn" style="flex:1" onclick="addRootItem()">+ Добавить пункт меню</button>
+            </div>
+        </div>
+    </div>
+    <div class="panel">
+        <div class="panel-header">
+            Предпросмотр YAML
+            <button class="btn btn-sm" onclick="copyYaml()">📋 Копировать</button>
+        </div>
+        <div class="panel-body" style="padding:0">
+            <div class="yaml-preview" id="yamlPreview"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Import Modal -->
+<div class="modal-overlay" id="importModal">
+    <div class="modal">
+        <h3>Импорт YAML</h3>
+        <textarea id="importText" placeholder="Вставьте YAML-контент сюда..."></textarea>
+        <div class="modal-actions">
+            <button class="btn" onclick="closeImport()">Отмена</button>
+            <button class="btn btn-primary" onclick="doImport()">Импортировать</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ---- DATA MODEL ----
+let menuData = {
+    hint: '',
+    items: []
+};
+
+let nextId = 1;
+
+function createItem(overrides = {}) {
+    return {
+        id: nextId++,
+        title: '',
+        type: 'commands', // commands | file | submenu
+        commands: [''],
+        file: '',
+        children: [],
+        vars: [],
+        env: '',
+        catch: [],
+        hint: '',
+        ...overrides
+    };
+}
+
+// ---- RENDER ----
+function render() {
+    const tree = document.getElementById('menuTree');
+    tree.innerHTML = '';
+    menuData.items.forEach((item, idx) => {
+        tree.appendChild(renderItem(item, idx + 1, menuData.items, idx));
+    });
+    document.getElementById('rootHint').value = menuData.hint || '';
+    renderYaml();
+}
+
+function renderItem(item, number, parentArr, index) {
+    const div = document.createElement('div');
+    div.className = 'menu-item' + (item._expanded ? ' expanded' : '');
+    
+    const badge = getBadge(item);
+    
+    div.innerHTML = `
+        <div class="menu-item-header" onclick="toggleExpand(${item.id})">
+            <span class="collapse-icon">▶</span>
+            <span class="menu-item-number">${number}</span>
+            <span class="menu-item-title">${escHtml(item.title) || '<i style="color:#484f58">Без названия</i>'}</span>
+            ${badge}
+            <div class="menu-item-actions" onclick="event.stopPropagation()">
+                <button class="btn btn-sm btn-icon" onclick="moveItem(${item.id}, -1)" title="Вверх">↑</button>
+                <button class="btn btn-sm btn-icon" onclick="moveItem(${item.id}, 1)" title="Вниз">↓</button>
+                <button class="btn btn-sm btn-icon btn-danger" onclick="removeItem(${item.id})" title="Удалить">✕</button>
+            </div>
+        </div>
+        <div class="menu-item-body">
+            <div class="form-group">
+                <label>Заголовок</label>
+                <input type="text" value="${escAttr(item.title)}" placeholder="${number}. Название пункта" oninput="updateItem(${item.id}, 'title', this.value)">
+            </div>
+            <div class="type-selector">
+                <div class="type-btn ${item.type === 'commands' ? 'active' : ''}" onclick="changeType(${item.id}, 'commands')">⚡ Команды</div>
+                <div class="type-btn ${item.type === 'file' ? 'active' : ''}" onclick="changeType(${item.id}, 'file')">📄 Файл</div>
+                <div class="type-btn ${item.type === 'submenu' ? 'active' : ''}" onclick="changeType(${item.id}, 'submenu')">📂 Подменю</div>
+            </div>
+            ${renderTypeFields(item)}
+            <details style="margin-top:8px">
+                <summary style="cursor:pointer;font-size:12px;color:#8b949e">⚙ Дополнительно (vars, env, catch, hint)</summary>
+                <div style="margin-top:8px">
+                    <div class="form-group">
+                        <label>Vars (переменные через запятую)</label>
+                        <input type="text" value="${escAttr(item.vars.join(', '))}" placeholder="host, port, user" oninput="updateItem(${item.id}, 'vars', this.value.split(',').map(s=>s.trim()).filter(Boolean))">
+                    </div>
+                    <div class="form-group">
+                        <label>Env (секция в env.ini)</label>
+                        <input type="text" value="${escAttr(item.env)}" placeholder="develop" oninput="updateItem(${item.id}, 'env', this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>Catch (команды обработки ошибок)</label>
+                        <div class="commands-list">
+                            ${item.catch.map((c, i) => `
+                                <div class="command-row">
+                                    <input type="text" value="${escAttr(c)}" placeholder="echo 'Ошибка!'" oninput="updateCatch(${item.id}, ${i}, this.value)">
+                                    <button class="btn btn-sm btn-icon btn-danger" onclick="removeCatch(${item.id}, ${i})">✕</button>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <button class="btn btn-sm" style="margin-top:4px" onclick="addCatch(${item.id})">+ Catch</button>
+                    </div>
+                    <div class="form-group">
+                        <label>Hint (подсказка подменю)</label>
+                        <textarea rows="2" placeholder="Подсказка для подменю..." oninput="updateItem(${item.id}, 'hint', this.value)">${escHtml(item.hint)}</textarea>
+                    </div>
+                </div>
+            </details>
+        </div>
+    `;
+    return div;
+}
+
+function renderTypeFields(item) {
+    switch (item.type) {
+        case 'commands':
+            return `
+                <div class="form-group">
+                    <label>Команды</label>
+                    <div class="commands-list">
+                        ${item.commands.map((c, i) => `
+                            <div class="command-row">
+                                <input type="text" value="${escAttr(c)}" placeholder="ls -la" oninput="updateCommand(${item.id}, ${i}, this.value)">
+                                <button class="btn btn-sm btn-icon btn-danger" onclick="removeCommand(${item.id}, ${i})">✕</button>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <button class="btn btn-sm" style="margin-top:4px" onclick="addCommand(${item.id})">+ Команда</button>
+                </div>
+            `;
+        case 'file':
+            return `
+                <div class="form-group">
+                    <label>Путь к файлу меню</label>
+                    <input type="text" value="${escAttr(item.file)}" placeholder="/develop/menu.yml" oninput="updateItem(${item.id}, 'file', this.value)">
+                </div>
+            `;
+        case 'submenu':
+            return `
+                <div class="form-group">
+                    <label>Вложенные пункты</label>
+                    <div class="children-container" id="children-${item.id}">
+                        ${item.children.map((child, i) => renderItem(child, i + 1, item.children, i)).map(el => el.outerHTML).join('')}
+                    </div>
+                    <button class="btn btn-sm" style="margin-top:4px" onclick="addChild(${item.id})">+ Вложенный пункт</button>
+                </div>
+            `;
+        default: return '';
+    }
+}
+
+function getBadge(item) {
+    switch (item.type) {
+        case 'commands': return `<span class="menu-item-badge commands">⚡ ${item.commands.filter(c=>c).length} cmd</span>`;
+        case 'file': return `<span class="menu-item-badge file">📄 файл</span>`;
+        case 'submenu': return `<span class="menu-item-badge submenu">📂 ${item.children.length} подп.</span>`;
+        default: return '';
+    }
+}
+
+// ---- ACTIONS ----
+function findItem(id, arr) {
+    for (let i = 0; i < arr.length; i++) {
+        if (arr[i].id === id) return { item: arr[i], parent: arr, index: i };
+        if (arr[i].children) {
+            const found = findItem(id, arr[i].children);
+            if (found) return found;
+        }
+    }
+    return null;
+}
+
+function toggleExpand(id) {
+    const found = findItem(id, menuData.items);
+    if (found) { found.item._expanded = !found.item._expanded; render(); }
+}
+
+function updateItem(id, field, value) {
+    const found = findItem(id, menuData.items);
+    if (found) { found.item[field] = value; renderYaml(); }
+}
+
+function changeType(id, type) {
+    const found = findItem(id, menuData.items);
+    if (found) { found.item.type = type; render(); }
+}
+
+function addCommand(id) {
+    const found = findItem(id, menuData.items);
+    if (found) { found.item.commands.push(''); render(); }
+}
+
+function removeCommand(id, idx) {
+    const found = findItem(id, menuData.items);
+    if (found) { found.item.commands.splice(idx, 1); if (!found.item.commands.length) found.item.commands.push(''); render(); }
+}
+
+function updateCommand(id, idx, val) {
+    const found = findItem(id, menuData.items);
+    if (found) { found.item.commands[idx] = val; renderYaml(); }
+}
+
+function addCatch(id) {
+    const found = findItem(id, menuData.items);
+    if (found) { found.item.catch.push(''); render(); }
+}
+
+function removeCatch(id, idx) {
+    const found = findItem(id, menuData.items);
+    if (found) { found.item.catch.splice(idx, 1); render(); }
+}
+
+function updateCatch(id, idx, val) {
+    const found = findItem(id, menuData.items);
+    if (found) { found.item.catch[idx] = val; renderYaml(); }
+}
+
+function addChild(id) {
+    const found = findItem(id, menuData.items);
+    if (found) { found.item.type = 'submenu'; found.item.children.push(createItem()); render(); }
+}
+
+function addRootItem() {
+    const item = createItem();
+    item._expanded = true;
+    menuData.items.push(item);
+    render();
+}
+
+function removeItem(id) {
+    const found = findItem(id, menuData.items);
+    if (found) { found.parent.splice(found.index, 1); render(); }
+}
+
+function moveItem(id, dir) {
+    const found = findItem(id, menuData.items);
+    if (!found) return;
+    const newIdx = found.index + dir;
+    if (newIdx < 0 || newIdx >= found.parent.length) return;
+    const temp = found.parent[found.index];
+    found.parent[found.index] = found.parent[newIdx];
+    found.parent[newIdx] = temp;
+    render();
+}
+
+// ---- YAML GENERATION ----
+function buildYamlObj() {
+    const obj = {};
+    if (menuData.hint && menuData.hint.trim()) {
+        obj.hint = menuData.hint;
+    }
+    obj.items = {};
+    menuData.items.forEach((item, idx) => {
+        obj.items[idx + 1] = itemToYaml(item);
+    });
+    return obj;
+}
+
+function itemToYaml(item) {
+    const o = {};
+    o.title = item.title || `${item.title}`;
+    
+    if (item.type === 'file' && item.file) {
+        o.file = item.file;
+    } else if (item.type === 'submenu' && item.children.length > 0) {
+        if (item.hint && item.hint.trim()) o.hint = item.hint;
+        o.items = {};
+        item.children.forEach((child, idx) => {
+            o.items[idx + 1] = itemToYaml(child);
+        });
+    } else {
+        o.commands = item.commands.filter(c => c.trim());
+        if (!o.commands.length) o.commands = ['echo "TODO"'];
+    }
+    
+    if (item.vars && item.vars.length) o.vars = item.vars;
+    if (item.env && item.env.trim()) o.env = item.env;
+    if (item.catch && item.catch.filter(c => c.trim()).length) o.catch = item.catch.filter(c => c.trim());
+    
+    return o;
+}
+
+function toYaml(obj, indent = 0) {
+    const pad = '  '.repeat(indent);
+    let lines = [];
+    
+    if (obj === null || obj === undefined) return `${pad}null`;
+    if (typeof obj === 'string') {
+        if (obj.includes('\n')) {
+            return `|\n${obj.split('\n').map(l => pad + '  ' + l).join('\n')}`;
+        }
+        if (obj.match(/[:\[\]{}&*#?|,>!%@`'"\\]/) || obj === '' || obj.startsWith(' ') || obj.endsWith(' ')) {
+            return `'${obj.replace(/'/g, "''")}'`;
+        }
+        return obj;
+    }
+    if (typeof obj === 'number') return String(obj);
+    if (Array.isArray(obj)) {
+        if (obj.length === 0) return '[]';
+        obj.forEach(val => {
+            if (typeof val === 'object' && val !== null && !Array.isArray(val)) {
+                lines.push(pad + '- ' + toYaml(val, indent + 1).trimStart());
+            } else {
+                const v = toYaml(val, indent + 1);
+                lines.push(pad + '- ' + (typeof val === 'string' && val.includes('\n') ? v : v.trim()));
+            }
+        });
+        return lines.join('\n');
+    }
+    if (typeof obj === 'object') {
+        const keys = Object.keys(obj);
+        if (keys.length === 0) return '{}';
+        keys.forEach(key => {
+            const val = obj[key];
+            const formattedKey = typeof key === 'string' && key.match(/[:\[\]{}&*#?|,>!%@`'"\\]/) ? `'${key}'` : key;
+            if (typeof val === 'object' && val !== null) {
+                const valStr = toYaml(val, indent + 1);
+                if (typeof val === 'string' && val.includes('\n')) {
+                    lines.push(`${pad}${formattedKey}: ${valStr}`);
+                } else {
+                    lines.push(`${pad}${formattedKey}:`);
+                    lines.push(valStr);
+                }
+            } else {
+                lines.push(`${pad}${formattedKey}: ${toYaml(val, indent + 1)}`);
+            }
+        });
+        return lines.join('\n');
+    }
+    return String(obj);
+}
+
+function renderYaml() {
+    const obj = buildYamlObj();
+    const yaml = toYaml(obj);
+    const highlighted = highlightYaml(yaml);
+    document.getElementById('yamlPreview').innerHTML = highlighted;
+}
+
+function highlightYaml(yaml) {
+    return yaml.split('\n').map(line => {
+        // comment
+        if (line.trim().startsWith('#')) return `<span style="color:#8b949e">${escHtml(line)}</span>`;
+        // key: value
+        const m = line.match(/^(\s*)([\w'-]+)(:)(.*)/);
+        if (m) {
+            const [, sp, key, colon, rest] = m;
+            let valHtml = '';
+            if (rest.trim()) {
+                const val = rest.trim();
+                if (val === '|' || val === '>') valHtml = ` <span style="color:#f2cc60">${escHtml(val)}</span>`;
+                else if (val.startsWith("'") || val.startsWith('"')) valHtml = ` <span style="color:#a5d6ff">${escHtml(val)}</span>`;
+                else if (/^\d+$/.test(val)) valHtml = ` <span style="color:#f2cc60">${escHtml(val)}</span>`;
+                else valHtml = ` <span style="color:#a5d6ff">${escHtml(val)}</span>`;
+            }
+            return `${escHtml(sp)}<span class="yaml-key">${escHtml(key)}</span><span style="color:#8b949e">:</span>${valHtml}`;
+        }
+        // list item
+        const lm = line.match(/^(\s*- )(.*)/);
+        if (lm) {
+            const [, prefix, rest] = lm;
+            if (rest.startsWith("'") || rest.startsWith('"')) {
+                return `${escHtml(prefix)}<span style="color:#a5d6ff">${escHtml(rest)}</span>`;
+            }
+            return `<span style="color:#8b949e">${escHtml(prefix)}</span><span style="color:#a5d6ff">${escHtml(rest)}</span>`;
+        }
+        return escHtml(line);
+    }).join('\n');
+}
+
+// ---- IMPORT / EXPORT ----
+function importYaml() {
+    document.getElementById('importModal').classList.add('active');
+    document.getElementById('importText').value = '';
+    document.getElementById('importText').focus();
+}
+
+function closeImport() {
+    document.getElementById('importModal').classList.remove('active');
+}
+
+function doImport() {
+    const text = document.getElementById('importText').value;
+    try {
+        const parsed = jsyaml_load(text);
+        menuData.hint = parsed.hint || '';
+        menuData.items = [];
+        if (parsed.items) {
+            const keys = Object.keys(parsed.items).sort((a, b) => Number(a) - Number(b));
+            keys.forEach(k => {
+                menuData.items.push(parseItem(parsed.items[k]));
+            });
+        }
+        closeImport();
+        render();
+        showToast('Импорт выполнен!');
+    } catch (e) {
+        alert('Ошибка парсинга YAML: ' + e.message);
+    }
+}
+
+function parseItem(obj) {
+    const item = createItem();
+    item.title = obj.title || '';
+    item.vars = obj.vars || [];
+    item.env = obj.env || '';
+    item.catch = obj.catch || [];
+    item.hint = obj.hint || '';
+    
+    if (obj.file) {
+        item.type = 'file';
+        item.file = obj.file;
+    } else if (obj.items) {
+        item.type = 'submenu';
+        const keys = Object.keys(obj.items).sort((a, b) => Number(a) - Number(b));
+        item.children = keys.map(k => parseItem(obj.items[k]));
+    } else {
+        item.type = 'commands';
+        item.commands = obj.commands || [''];
+    }
+    return item;
+}
+
+// Minimal YAML parser (enough for Hello's format)
+function jsyaml_load(text) {
+    // Use a simple recursive descent parser for our YAML subset
+    const lines = text.split('\n');
+    let pos = 0;
+    
+    function peekIndent() {
+        if (pos >= lines.length) return -1;
+        const m = lines[pos].match(/^(\s*)/);
+        return m ? m[1].length : 0;
+    }
+    
+    function parseValue(val) {
+        val = val.trim();
+        if (val === '' || val === 'null' || val === '~') return null;
+        if (val === 'true') return true;
+        if (val === 'false') return false;
+        if (/^-?\d+$/.test(val)) return parseInt(val);
+        if (/^-?\d+\.\d+$/.test(val)) return parseFloat(val);
+        if (val === '[]') return [];
+        if (val === '{}') return {};
+        // Quoted string
+        if ((val.startsWith("'") && val.endsWith("'")) || (val.startsWith('"') && val.endsWith('"'))) {
+            return val.slice(1, -1).replace(/''/g, "'");
+        }
+        return val;
+    }
+    
+    function parseBlock(minIndent) {
+        if (pos >= lines.length) return null;
+        
+        // Skip empty lines and comments
+        while (pos < lines.length && (lines[pos].trim() === '' || lines[pos].trim().startsWith('#'))) pos++;
+        if (pos >= lines.length) return null;
+        
+        const indent = peekIndent();
+        if (indent < minIndent) return null;
+        
+        const line = lines[pos].trim();
+        
+        // Check if it's a list
+        if (line.startsWith('- ')) {
+            return parseList(indent);
+        }
+        
+        // Check if it's a mapping
+        if (line.includes(':')) {
+            return parseMapping(indent);
+        }
+        
+        pos++;
+        return parseValue(line);
+    }
+    
+    function parseMapping(minIndent) {
+        const obj = {};
+        while (pos < lines.length) {
+            while (pos < lines.length && (lines[pos].trim() === '' || lines[pos].trim().startsWith('#'))) pos++;
+            if (pos >= lines.length) break;
+            
+            const indent = peekIndent();
+            if (indent < minIndent) break;
+            if (indent > minIndent) break; // shouldn't happen at mapping level
+            
+            const line = lines[pos];
+            const trimmed = line.trim();
+            if (trimmed.startsWith('- ')) break; // it's a list
+            
+            const colonIdx = trimmed.indexOf(':');
+            if (colonIdx === -1) { pos++; continue; }
+            
+            let key = trimmed.substring(0, colonIdx).trim();
+            if ((key.startsWith("'") && key.endsWith("'")) || (key.startsWith('"') && key.endsWith('"'))) {
+                key = key.slice(1, -1);
+            }
+            // Try to parse numeric keys
+            const numKey = parseInt(key);
+            const storeKey = isNaN(numKey) ? key : numKey;
+            
+            const afterColon = trimmed.substring(colonIdx + 1).trim();
+            pos++;
+            
+            if (afterColon === '|' || afterColon === '>') {
+                // Block scalar
+                const blockLines = [];
+                while (pos < lines.length) {
+                    if (lines[pos].trim() === '') { blockLines.push(''); pos++; continue; }
+                    const bi = peekIndent();
+                    if (bi <= indent) break;
+                    blockLines.push(lines[pos].substring(indent + 2));
+                    pos++;
+                }
+                obj[storeKey] = blockLines.join('\n');
+                if (afterColon === '>') {
+                    obj[storeKey] = obj[storeKey].replace(/\n/g, ' ').trim();
+                }
+            } else if (afterColon === '' || afterColon === undefined) {
+                // Nested block
+                while (pos < lines.length && (lines[pos].trim() === '' || lines[pos].trim().startsWith('#'))) pos++;
+                if (pos < lines.length && peekIndent() > indent) {
+                    obj[storeKey] = parseBlock(indent + 1);
+                } else {
+                    obj[storeKey] = null;
+                }
+            } else {
+                obj[storeKey] = parseValue(afterColon);
+            }
+        }
+        return obj;
+    }
+    
+    function parseList(minIndent) {
+        const arr = [];
+        while (pos < lines.length) {
+            while (pos < lines.length && (lines[pos].trim() === '' || lines[pos].trim().startsWith('#'))) pos++;
+            if (pos >= lines.length) break;
+            
+            const indent = peekIndent();
+            if (indent < minIndent) break;
+            if (indent > minIndent) break;
+            
+            const trimmed = lines[pos].trim();
+            if (!trimmed.startsWith('- ')) break;
+            
+            const val = trimmed.substring(2).trim();
+            pos++;
+            
+            if (val.includes(':') && !((val.startsWith("'") && val.endsWith("'")) || (val.startsWith('"') && val.endsWith('"')))) {
+                // Inline mapping in list
+                pos--;
+                // Reconstruct as mapping with adjusted perspective
+                const subLines = [];
+                subLines.push(lines[pos].replace(/^(\s*)- /, '$1  '));
+                pos++;
+                while (pos < lines.length) {
+                    if (lines[pos].trim() === '') { pos++; continue; }
+                    const bi = peekIndent();
+                    if (bi <= minIndent) break;
+                    subLines.push(lines[pos]);
+                    pos++;
+                }
+                const savedLines = lines;
+                const savedPos = pos;
+                // Hacky: temporarily replace lines
+                // Actually let's just parse the value inline
+                arr.push(parseValue(val));
+                continue;
+            }
+            
+            arr.push(parseValue(val));
+        }
+        return arr;
+    }
+    
+    const result = parseBlock(0);
+    return result || {};
+}
+
+function downloadYaml() {
+    const obj = buildYamlObj();
+    const yaml = toYaml(obj);
+    const blob = new Blob([yaml], { type: 'text/yaml' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'menu.yml';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('Файл menu.yml скачан!');
+}
+
+function copyYaml() {
+    const obj = buildYamlObj();
+    const yaml = toYaml(obj);
+    navigator.clipboard.writeText(yaml).then(() => showToast('YAML скопирован в буфер обмена!'));
+}
+
+// ---- UTILS ----
+function escHtml(s) {
+    if (!s) return '';
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function escAttr(s) {
+    if (!s) return '';
+    return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ---- INIT ----
+// Add a sample item
+menuData.hint = '\n  /======================================\\\n  | ************************************ |\n  | *     МЕНЮ УПРАВЛЕНИЯ СИСТЕМОЙ     * |\n  | *        ver. 1.0.0 (2024)         * |\n  | ************************************ |\n  \\======================================/';
+const sample1 = createItem({ title: '1. Develop', type: 'file', file: '/develop/menu.yml' });
+const sample2 = createItem({ title: '2. Test', type: 'file', file: '/test/menu.yml' });
+const sample3 = createItem({ title: '3. Deploy to Production', type: 'commands', commands: ['docker compose --project-name %(appName)s --file conf/docker/docker-compose_prod.yml up --force-recreate -d'], vars: ['appName'], env: 'production' });
+const sample4 = createItem({ title: '4. Список файлов', type: 'commands', commands: ['ls -la', 'df -h'] });
+menuData.items = [sample1, sample2, sample3, sample4];
+
+render();
+</script>
+
+</body>
+</html>
